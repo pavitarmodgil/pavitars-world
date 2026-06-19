@@ -1,49 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useProgress } from '@react-three/drei';
 import { useWorld } from '../store/useWorld.js';
 
+// Bulletproof loader: a deterministic timed ramp that ALWAYS completes and
+// enters the world. No reliance on Suspense/useProgress (we stream procedurally,
+// so there are no async assets to wait on), plus a hard fallback so the user
+// can never be trapped on the loading screen.
+const RAMP_MS = 1500;
+const FALLBACK_MS = 5000;
+
 export default function Loader() {
-  const { progress, active } = useProgress();
   const phase = useWorld((s) => s.phase);
   const start = useWorld((s) => s.start);
   const [shown, setShown] = useState(0);
-  const mountedAt = useRef(Date.now());
+  const started = useRef(false);
 
-  // Smoothly chase real progress, but guarantee a minimum cinematic beat.
-  // Uses a timer (not rAF) so the loader keeps advancing even if the user
-  // switches tabs mid-load, where requestAnimationFrame is throttled to zero.
   useEffect(() => {
+    const begin = () => {
+      if (started.current) return;
+      started.current = true;
+      start();
+    };
+    const t0 = performance.now();
+
+    // setInterval (not rAF) keeps advancing even in throttled/background tabs.
     const id = setInterval(() => {
-      setShown((s) => {
-        const target = active ? Math.max(progress, s) : 100;
-        const next = s + (target - s) * 0.12;
-        return next > 99.5 ? 100 : next;
-      });
-    }, 1000 / 60);
-    return () => clearInterval(id);
-  }, [progress, active]);
+      const pct = Math.min(100, ((performance.now() - t0) / RAMP_MS) * 100);
+      setShown(pct);
+      if (pct >= 100) {
+        clearInterval(id);
+        begin();
+      }
+    }, 1000 / 30);
 
-  useEffect(() => {
-    if (shown > 99 && Date.now() - mountedAt.current > 1800) {
-      const id = setTimeout(start, 400);
-      return () => clearTimeout(id);
-    }
-  }, [shown, start]);
+    // Absolute safety net — never trap the user.
+    const fallback = setTimeout(begin, FALLBACK_MS);
+    return () => {
+      clearInterval(id);
+      clearTimeout(fallback);
+    };
+  }, [start]);
 
   return (
     <AnimatePresence>
       {phase === 'loading' && (
-        <motion.div
-          className="loader"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.8 }}
-        >
+        <motion.div className="loader" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }}>
           <div className="loader__inner">
             <div className="loader__mark">Generating a world</div>
             <div className="loader__bar">
-              <motion.div className="loader__fill" style={{ width: `${shown}%` }} />
+              <div className="loader__fill" style={{ width: `${shown}%` }} />
             </div>
             <div className="loader__pct">{Math.round(shown)}%</div>
           </div>

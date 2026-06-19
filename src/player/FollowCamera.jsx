@@ -81,8 +81,8 @@ export default function FollowCamera() {
 
     // March out from the player and stop short if terrain or a building blocks the view.
     let allowed = player.camDist;
-    for (let i = 1; i <= 7; i++) {
-      const t = (i / 7) * player.camDist;
+    for (let i = 1; i <= 4; i++) {
+      const t = (i / 4) * player.camDist;
       const sx = pvx + dx * t;
       const sy = pvy + dy * t;
       const sz = pvz + dz * t;

@@ -29,7 +29,7 @@ function makeWindMaterial(color) {
   return mat;
 }
 
-const COUNT = 150;
+const COUNT = 80;
 
 export default function Trees() {
   const trunkRef = useRef();
@@ -87,10 +87,10 @@ export default function Trees() {
 
   return (
     <group>
-      <instancedMesh ref={trunkRef} args={[undefined, trunkMat, COUNT]} castShadow>
+      <instancedMesh ref={trunkRef} args={[undefined, trunkMat, placements.length]}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
-      <instancedMesh ref={leafRef} args={[undefined, leafMat, COUNT]} castShadow>
+      <instancedMesh ref={leafRef} args={[undefined, leafMat, placements.length]} castShadow>
         <boxGeometry args={[1, 1.1, 1]} />
       </instancedMesh>
     </group>

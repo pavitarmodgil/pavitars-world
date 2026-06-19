@@ -4,6 +4,31 @@ Target: **~60 FPS on an average laptop.** Performance is treated as a feature, n
 an afterthought. The guiding rule: *prefer one cheap technique that looks 90% as
 good over an expensive one that looks 100%.*
 
+## Loading is bulletproof
+
+`ui/Loader.jsx` runs a deterministic timed ramp on `setInterval` (not
+`requestAnimationFrame`, so it advances even in throttled/background tabs),
+calls `start()` exactly once at 100%, and has a hard 5s fallback. It does **not**
+depend on `useProgress`/Suspense — the world streams procedurally, so there are
+no async assets to stall on. The user can never be trapped on the loading screen.
+
+## Progressive streaming
+
+`Experience.jsx` mounts only the essentials first — terrain, water, houses, the
+player and the camera — so the first frame compiles fast and you can move almost
+immediately. Trees, decorations, landmarks, atmosphere, night sky and
+post-processing stream in ~450ms later. Startup priority: terrain → player →
+village → everything else.
+
+## Procedural, merged buildings
+
+The village is data, not hardcoded meshes. `world/blueprints.js` describes every
+building as config objects (`solids`, `glows`, `extras`, `door`), and
+`mergeSolids` bakes each building's static parts into **one geometry** with baked
+vertex colours, cached per style and drawn with **one shared material**. A house
+that was ~15 meshes is now ~1 draw call for its structure (+ a couple of animated
+glow/door meshes). Edit `blueprints.js` to change architecture — no mesh code.
+
 ## Strategies in use
 
 ### Draw-call reduction via instancing

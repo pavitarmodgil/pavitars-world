@@ -74,8 +74,8 @@ export default function Water() {
   });
 
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[0, WATER_LEVEL, 0]} receiveShadow>
-      <planeGeometry args={[260, 260, 140, 140]} />
+    <mesh rotation-x={-Math.PI / 2} position={[0, WATER_LEVEL, 0]}>
+      <planeGeometry args={[170, 170, 56, 56]} />
       <shaderMaterial
         ref={mat}
         vertexShader={vertex}

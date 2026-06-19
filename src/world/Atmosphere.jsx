@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { env } from './env.js';
 
 // ---- Floating particles / pollen / fireflies ----
-function Particles({ count = 320 }) {
+function Particles({ count = 130 }) {
   const ref = useRef();
   const mat = useRef();
   const { positions, speeds } = useMemo(() => {
@@ -53,13 +53,13 @@ function Clouds() {
     const arr = [];
     let seed = 99;
     const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 6; i++) {
       arr.push({
         x: (rng() - 0.5) * 90,
         y: 22 + rng() * 10,
         z: (rng() - 0.5) * 90,
         s: 2 + rng() * 3,
-        puffs: 3 + Math.floor(rng() * 4),
+        puffs: 2 + Math.floor(rng() * 2),
         speed: 0.2 + rng() * 0.3,
         offset: rng() * 100,
       });
@@ -95,7 +95,7 @@ function Birds() {
   const group = useRef();
   const birds = useMemo(
     () =>
-      Array.from({ length: 7 }).map((_, i) => ({
+      Array.from({ length: 5 }).map((_, i) => ({
         r: 30 + i * 3,
         y: 18 + (i % 3) * 4,
         speed: 0.1 + (i % 4) * 0.03,

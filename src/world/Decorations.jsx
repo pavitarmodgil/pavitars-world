@@ -68,11 +68,11 @@ export default function Decorations() {
   const grassMat = useMemo(() => windMaterial('#5c9a45', 0.16), []);
   const bushMat = useMemo(() => windMaterial('#4f8f3e', 0.06), []);
 
-  const grass = useMemo(() => scatter(420, 11), []);
-  const bushes = useMemo(() => scatter(70, 23), []);
-  const pebbles = useMemo(() => scatter(90, 37), []);
-  const flowersA = useMemo(() => scatter(70, 53), []);
-  const flowersB = useMemo(() => scatter(70, 71), []);
+  const grass = useMemo(() => scatter(170, 11), []);
+  const bushes = useMemo(() => scatter(40, 23), []);
+  const pebbles = useMemo(() => scatter(50, 37), []);
+  const flowersA = useMemo(() => scatter(36, 53), []);
+  const flowersB = useMemo(() => scatter(36, 71), []);
 
   useInstances(grassRef, grass, (d, p) => {
     d.position.set(p.x, p.top + 0.35 * p.s, p.z);
@@ -107,10 +107,10 @@ export default function Decorations() {
 
   return (
     <group>
-      <instancedMesh ref={grassRef} args={[undefined, grassMat, grass.length]} castShadow>
+      <instancedMesh ref={grassRef} args={[undefined, grassMat, grass.length]}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
-      <instancedMesh ref={bushRef} args={[undefined, bushMat, bushes.length]} castShadow>
+      <instancedMesh ref={bushRef} args={[undefined, bushMat, bushes.length]}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
       <instancedMesh ref={pebbleRef} args={[undefined, undefined, pebbles.length]} receiveShadow>
@@ -160,7 +160,7 @@ function FenceRing() {
   });
   return (
     <group>
-      <instancedMesh ref={postRef} args={[undefined, undefined, N]} castShadow>
+      <instancedMesh ref={postRef} args={[undefined, undefined, N]}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#6b4a2e" roughness={1} flatShading />
       </instancedMesh>
@@ -179,8 +179,8 @@ function PathLanterns() {
   const spots = useMemo(() => {
     const a = [];
     const R = 13.2;
-    for (let i = 0; i < 4; i++) {
-      const ang = Math.PI / 4 + (i / 4) * Math.PI * 2;
+    for (let i = 0; i < 2; i++) {
+      const ang = Math.PI / 4 + (i / 2) * Math.PI * 2;
       const x = Math.cos(ang) * R;
       const z = Math.sin(ang) * R;
       a.push([x, voxelTop(x, z), z]);

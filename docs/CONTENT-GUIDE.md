@@ -36,8 +36,10 @@ Each entry in `HOUSES` is one building = one chapter of your portfolio.
 
 ### `style` presets
 `cabin`, `lab`, `workshop`, `hall`, `garage`, `tower`, `dome`, `observatory`.
-Each renders unique geometry, roof and lighting. Add new ones in
-`src/world/Houses.jsx` → `Architecture`.
+Each is a **config blueprint** in `src/world/blueprints.js` (`BLUEPRINTS`) — a
+plain object of `solids` (baked into one merged mesh), `glows` (animated emissive
+panes), optional `extras` (non-box shapes), and an optional `door`. To add or
+restyle a building, edit that data — you don't touch any mesh/render code.
 
 ### `icon` presets (floating beacon above the roof)
 `hammer`, `brain`, `trophy`, `message`, `rocket`, `gear`, `bulb`, `telescope`.
