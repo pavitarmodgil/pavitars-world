@@ -10,6 +10,7 @@ import { HOUSES } from '../data/content.js';
 import VoxelTerrain from './VoxelTerrain.jsx';
 import Water from './Water.jsx';
 import Trees from './Trees.jsx';
+import Decorations from './Decorations.jsx';
 import Atmosphere from './Atmosphere.jsx';
 import Houses from './Houses.jsx';
 import Landmarks from './Landmarks.jsx';
@@ -100,6 +101,7 @@ export default function Experience() {
         <VoxelTerrain />
         <Water />
         <Trees />
+        <Decorations />
         <Houses />
         <Landmarks />
         <Atmosphere />

@@ -50,9 +50,9 @@ export default function Trees() {
       const x = (rng() - 0.5) * 110;
       const z = (rng() - 0.5) * 110;
       const d = Math.sqrt(x * x + z * z);
-      if (d < 14) continue; // keep the village plaza clear
-      // forest belts: denser in a mid ring, sparse elsewhere
-      const inBelt = d > 16 && d < 40;
+      if (d < 20) continue; // keep the whole village ring clear
+      // forest belts: denser just outside the village, sparse further out
+      const inBelt = d > 22 && d < 44;
       if (!inBelt && rng() > 0.25) continue;
       const top = height(x, z);
       if (top < WATER_LEVEL + 0.4 || top > 13) continue; // no trees in water or on peaks

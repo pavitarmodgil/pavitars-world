@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 import { useThree, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { player } from './player.js';
-import { terrainHeight } from '../world/terrain.js';
+import { terrainHeight, voxelTop } from '../world/terrain.js';
+import { HOUSES } from '../data/content.js';
+
+// precompute house footprints for cheap camera obstruction
+const HOUSE_COL = HOUSES.map((h) => ({ x: h.pos[0], z: h.pos[1], base: voxelTop(h.pos[0], h.pos[1]) }));
 
 // BOTW / Genshin-style follow camera: orbit by dragging, eases behind you when
 // you move and let go, never clips through the ground.
@@ -66,15 +70,38 @@ export default function FollowCamera() {
     }
 
     const cp = Math.cos(player.camPitch);
-    goal.set(
-      player.pos.x - Math.sin(player.camYaw) * player.camDist * cp,
-      player.pos.y + 2.4 + Math.sin(player.camPitch) * player.camDist,
-      player.pos.z - Math.cos(player.camYaw) * player.camDist * cp
-    );
+    const sp = Math.sin(player.camPitch);
+    // pivot near the player's head; unit direction from pivot out to the camera
+    const pvx = player.pos.x;
+    const pvy = player.pos.y + 2.4;
+    const pvz = player.pos.z;
+    const dx = -Math.sin(player.camYaw) * cp;
+    const dy = sp;
+    const dz = -Math.cos(player.camYaw) * cp;
 
-    // Keep the camera from sinking into terrain.
-    const minY = terrainHeight(goal.x, goal.z) + 1.3;
-    if (goal.y < minY) goal.y = minY;
+    // March out from the player and stop short if terrain or a building blocks the view.
+    let allowed = player.camDist;
+    for (let i = 1; i <= 7; i++) {
+      const t = (i / 7) * player.camDist;
+      const sx = pvx + dx * t;
+      const sy = pvy + dy * t;
+      const sz = pvz + dz * t;
+      let blocked = terrainHeight(sx, sz) + 0.5 > sy;
+      if (!blocked) {
+        for (const h of HOUSE_COL) {
+          if ((sx - h.x) ** 2 + (sz - h.z) ** 2 < 9 && sy < h.base + 9) {
+            blocked = true;
+            break;
+          }
+        }
+      }
+      if (blocked) {
+        allowed = Math.max(3.2, t - 0.6);
+        break;
+      }
+    }
+
+    goal.set(pvx + dx * allowed, pvy + dy * allowed, pvz + dz * allowed);
 
     camPos.copy(camera.position);
     camPos.x = THREE.MathUtils.damp(camPos.x, goal.x, 6, dt);

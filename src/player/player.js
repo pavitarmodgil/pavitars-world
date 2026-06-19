@@ -4,7 +4,7 @@ import { terrainHeight } from '../world/terrain.js';
 // Shared, mutable player state. The controller writes it; the character model
 // and the follow-camera read it. No React state in the hot path.
 export const player = {
-  pos: new THREE.Vector3(0, terrainHeight(0, 7) + 0.1, 7),
+  pos: new THREE.Vector3(0, terrainHeight(0, 13) + 0.1, 13),
   vel: new THREE.Vector3(), // horizontal velocity
   vy: 0, // vertical velocity
   heading: Math.PI, // facing angle (radians), model faces +Z at 0

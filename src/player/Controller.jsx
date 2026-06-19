@@ -18,17 +18,27 @@ function shortestAngle(a, b) {
 
 export default function Controller() {
   const phase = useWorld((s) => s.phase);
+  const openHouse = useWorld((s) => s.openHouse);
 
   useFrame((_, dtRaw) => {
     if (phase !== 'playing') return;
     const dt = Math.min(dtRaw, 0.05); // clamp to survive tab hitches
 
+    // Freeze movement while reading a house page; let velocity bleed off.
+    if (openHouse) {
+      player.vel.multiplyScalar(0.8);
+      player.speed = player.vel.length();
+      if (player.grounded) player.pos.y = terrainHeight(player.pos.x, player.pos.z);
+      return;
+    }
+
     const move = readMove();
     const sprint = isSprinting() && move.len > 0.1;
 
     // Camera-relative basis projected onto the ground.
+    // f = forward (W goes into the screen); r = the player's true right (fixes A/D).
     f.set(Math.sin(player.camYaw), 0, Math.cos(player.camYaw));
-    r.set(f.z, 0, -f.x);
+    r.set(-f.z, 0, f.x);
     desired.set(0, 0, 0).addScaledVector(f, move.z).addScaledVector(r, move.x);
     if (desired.lengthSq() > 1) desired.normalize();
 

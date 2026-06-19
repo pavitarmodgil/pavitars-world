@@ -1,6 +1,6 @@
-import { useRef, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html, Float } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { HOUSES } from '../data/content.js';
 import { voxelTop } from './terrain.js';
@@ -9,9 +9,11 @@ import { player } from '../player/player.js';
 import { consumeInteract } from '../player/input.js';
 import { useWorld } from '../store/useWorld.js';
 
-const ACTIVATE = 11; // proximity glow kicks in
-const INTERACT = 6.5; // close enough to press E
-const CLOSE = 14; // walking this far auto-closes an exhibit
+const ACTIVATE = 12;
+const INTERACT = 7;
+
+// Each house collects its glowing materials so ONE useFrame updates them all.
+const GlowCtx = createContext(null);
 
 function Box({ args, position, rotation, color, rough = 0.85, ...rest }) {
   return (
@@ -22,44 +24,135 @@ function Box({ args, position, rotation, color, rough = 0.85, ...rest }) {
   );
 }
 
-// A window/panel that glows with proximity and at night.
-function Glow({ args, position, color = '#ffd27a', track, boost = 1 }) {
+// A glowing pane/lamp. Registers its material; the house drives its intensity.
+function Glow({ args, position, color = '#ffd27a', boost = 1, geometry = 'box' }) {
+  const reg = useContext(GlowCtx);
   const ref = useRef();
-  useFrame(() => {
-    if (!ref.current) return;
-    const g = Math.max((track.current || 0) * 0.7, env.nightFactor);
-    ref.current.emissiveIntensity = (0.18 + g * 2.6) * boost;
-  });
+  useEffect(() => {
+    if (reg) reg(ref, boost);
+  }, [reg, boost]);
   return (
     <mesh position={position}>
-      <boxGeometry args={args} />
-      <meshStandardMaterial ref={ref} color={color} emissive={color} emissiveIntensity={0.2} roughness={0.4} />
+      {geometry === 'box' ? <boxGeometry args={args} /> : <sphereGeometry args={args} />}
+      <meshStandardMaterial ref={ref} color={color} emissive={color} emissiveIntensity={0.2} roughness={0.4} toneMapped={false} />
     </mesh>
   );
 }
 
-function Lamp({ position, color, track }) {
-  const m = useRef();
-  const l = useRef();
-  useFrame((s) => {
-    const g = Math.max((track.current || 0) * 0.8, env.nightFactor);
-    const flick = 0.85 + Math.sin(s.clock.elapsedTime * 10 + position[0]) * 0.12;
-    if (m.current) m.current.emissiveIntensity = (0.3 + g * 2.2) * flick;
-    if (l.current) l.current.intensity = g * 6 * flick;
-  });
+// ---- Floating beacon icon, identifiable from across the village ----
+function BeaconIcon({ type, color, iconRef }) {
+  const c = color;
+  const mat = (i = 1.8) => <meshStandardMaterial color={c} emissive={c} emissiveIntensity={i} roughness={0.3} toneMapped={false} />;
+  let shape = null;
+  switch (type) {
+    case 'hammer':
+      shape = (
+        <group rotation={[0, 0, 0.5]}>
+          <mesh position={[0, -0.3, 0]}><boxGeometry args={[0.18, 1, 0.18]} />{mat()}</mesh>
+          <mesh position={[0, 0.35, 0]}><boxGeometry args={[0.9, 0.35, 0.35]} />{mat()}</mesh>
+        </group>
+      );
+      break;
+    case 'brain':
+      shape = <mesh><icosahedronGeometry args={[0.6, 1]} />{mat(2.2)}</mesh>;
+      break;
+    case 'trophy':
+      shape = (
+        <group>
+          <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.5, 0.3, 0.6, 12]} />{mat()}</mesh>
+          <mesh position={[0, -0.3, 0]}><cylinderGeometry args={[0.18, 0.18, 0.4, 8]} />{mat()}</mesh>
+          <mesh position={[0, -0.55, 0]}><boxGeometry args={[0.6, 0.16, 0.6]} />{mat()}</mesh>
+        </group>
+      );
+      break;
+    case 'message':
+      shape = (
+        <group>
+          <mesh><boxGeometry args={[1, 0.7, 0.2]} />{mat()}</mesh>
+          <mesh position={[-0.25, -0.45, 0]} rotation={[0, 0, 0.6]}><boxGeometry args={[0.3, 0.3, 0.2]} />{mat()}</mesh>
+        </group>
+      );
+      break;
+    case 'rocket':
+      shape = (
+        <group>
+          <mesh position={[0, 0.4, 0]}><coneGeometry args={[0.3, 0.6, 12]} />{mat()}</mesh>
+          <mesh><cylinderGeometry args={[0.3, 0.3, 0.7, 12]} />{mat()}</mesh>
+          <mesh position={[0, -0.6, 0]}><coneGeometry args={[0.4, 0.4, 12]} /><meshStandardMaterial color="#ffb14d" emissive="#ff8a2d" emissiveIntensity={2.2} toneMapped={false} /></mesh>
+        </group>
+      );
+      break;
+    case 'gear':
+      shape = (
+        <group>
+          <mesh><torusGeometry args={[0.45, 0.16, 8, 14]} />{mat()}</mesh>
+          <mesh><boxGeometry args={[1.1, 0.2, 0.2]} />{mat()}</mesh>
+          <mesh><boxGeometry args={[0.2, 0.2, 1.1]} />{mat()}</mesh>
+        </group>
+      );
+      break;
+    case 'bulb':
+      shape = (
+        <group>
+          <mesh position={[0, 0.15, 0]}><sphereGeometry args={[0.45, 14, 12]} />{mat(2.2)}</mesh>
+          <mesh position={[0, -0.4, 0]}><cylinderGeometry args={[0.2, 0.2, 0.3, 10]} /><meshStandardMaterial color="#cfcfcf" emissive={c} emissiveIntensity={0.4} toneMapped={false} /></mesh>
+        </group>
+      );
+      break;
+    case 'telescope':
+      shape = (
+        <group rotation={[0, 0, -0.6]}>
+          <mesh><cylinderGeometry args={[0.22, 0.32, 1.1, 12]} />{mat()}</mesh>
+          <mesh position={[0, 0.7, 0]}><cylinderGeometry args={[0.3, 0.22, 0.3, 12]} />{mat()}</mesh>
+        </group>
+      );
+      break;
+    default:
+      shape = <mesh><octahedronGeometry args={[0.6, 0]} />{mat()}</mesh>;
+  }
   return (
-    <group position={position}>
-      <mesh>
-        <boxGeometry args={[0.3, 0.45, 0.3]} />
-        <meshStandardMaterial ref={m} color="#ffcf7a" emissive="#ffb14d" emissiveIntensity={0.4} />
+    <group ref={iconRef}>
+      {shape}
+      {/* halo ring so it reads from far away */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
+        <torusGeometry args={[1.1, 0.04, 6, 28]} />
+        <meshBasicMaterial color={c} transparent opacity={0.5} toneMapped={false} />
       </mesh>
-      <pointLight ref={l} color={color} distance={10} decay={2} intensity={0} />
     </group>
   );
 }
 
-// Per-style architecture. `track` is the house's 0..1 proximity ref.
-function Architecture({ house, track, doorRef }) {
+// ---- Entrance: stone pad, lanterns, flowers, welcome sign (faces the lake) ----
+function Entrance({ color, name }) {
+  return (
+    <group position={[0, 0, 3.6]}>
+      <Box args={[3.4, 0.12, 2.6]} position={[0, 0.06, 0.6]} color="#9c8a6a" />
+      {[-1.5, 1.5].map((x, i) => (
+        <group key={i} position={[x, 0, 0.4]}>
+          <Box args={[0.16, 1.5, 0.16]} position={[0, 0.75, 0]} color="#3a3026" />
+          <Glow args={[0.34, 0.42, 0.34]} position={[0, 1.6, 0]} color="#ffcf7a" boost={0.9} />
+        </group>
+      ))}
+      {/* flower tufts */}
+      {[-1.1, -0.5, 0.6, 1.2].map((x, i) => (
+        <group key={i} position={[x, 0, 1.5 + (i % 2) * 0.4]}>
+          <Box args={[0.08, 0.3, 0.08]} position={[0, 0.15, 0]} color="#4f8f3e" />
+          <Box args={[0.18, 0.18, 0.18]} position={[0, 0.34, 0]} color={i % 2 ? '#ff7ca8' : '#ffd86b'} />
+        </group>
+      ))}
+      {/* welcome sign */}
+      <group position={[1.9, 0, 1.4]}>
+        <Box args={[0.14, 1.1, 0.14]} position={[0, 0.55, 0]} color="#5a3b27" />
+        <Box args={[1.3, 0.5, 0.1]} position={[0, 1.0, 0]} color="#c9a86a" />
+        <Html center distanceFactor={9} position={[0, 1.0, 0.12]}>
+          <div className="welcome-sign" style={{ '--c': color }}>{name}</div>
+        </Html>
+      </group>
+    </group>
+  );
+}
+
+function Architecture({ house }) {
   const c = house.color;
   switch (house.style) {
     case 'cabin':
@@ -69,11 +162,8 @@ function Architecture({ house, track, doorRef }) {
           <Box args={[6.6, 1.6, 3]} position={[0, 3.6, -1]} rotation={[0.5, 0, 0]} color="#8a5a3a" />
           <Box args={[6.6, 1.6, 3]} position={[0, 3.6, 1]} rotation={[-0.5, 0, 0]} color="#8a5a3a" />
           <Box args={[0.8, 1.6, 0.8]} position={[2, 4.2, -1.4]} color="#6b4630" />
-          <Glow args={[1.4, 1.4, 0.15]} position={[-1.6, 1.7, 2.55]} color={c} track={track} />
-          <Glow args={[1.4, 1.4, 0.15]} position={[1.6, 1.7, 2.55]} color={c} track={track} />
-          <group ref={doorRef} position={[-0.6, 0.05, 2.5]}>
-            <Box args={[1.2, 2.2, 0.18]} position={[0.6, 1.1, 0]} color="#5a3b27" />
-          </group>
+          <Glow args={[1.4, 1.4, 0.15]} position={[-1.6, 1.7, 2.55]} color={c} />
+          <Glow args={[1.4, 1.4, 0.15]} position={[1.6, 1.7, 2.55]} color={c} />
         </group>
       );
     case 'lab':
@@ -81,18 +171,13 @@ function Architecture({ house, track, doorRef }) {
         <group>
           <Box args={[6, 3.4, 6]} position={[0, 1.7, 0]} color="#2a2e3c" rough={0.5} />
           <Box args={[6.4, 0.4, 6.4]} position={[0, 3.5, 0]} color="#1c2029" />
-          <Glow args={[5, 0.5, 0.1]} position={[0, 1.2, 3.05]} color={c} track={track} boost={1.4} />
-          <Glow args={[5, 0.5, 0.1]} position={[0, 2.4, 3.05]} color={c} track={track} boost={1.4} />
-          <Glow args={[0.1, 2.4, 5]} position={[3.05, 1.7, 0]} color={c} track={track} />
-          {/* glass observation dome */}
+          <Glow args={[5, 0.5, 0.1]} position={[0, 1.2, 3.05]} color={c} boost={1.4} />
+          <Glow args={[5, 0.5, 0.1]} position={[0, 2.4, 3.05]} color={c} boost={1.4} />
+          <Glow args={[0.1, 2.4, 5]} position={[3.05, 1.7, 0]} color={c} />
           <mesh position={[0, 3.9, 0]}>
             <sphereGeometry args={[1.8, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
             <meshStandardMaterial color={c} transparent opacity={0.32} emissive={c} emissiveIntensity={0.6} />
           </mesh>
-          <Box args={[0.2, 3, 0.2]} position={[0, 6, 0]} color="#444" />
-          <group ref={doorRef} position={[-1, 0.05, 3.0]}>
-            <Box args={[2, 2.6, 0.2]} position={[1, 1.3, 0]} color="#11141b" />
-          </group>
         </group>
       );
     case 'workshop':
@@ -100,13 +185,9 @@ function Architecture({ house, track, doorRef }) {
         <group>
           <Box args={[8, 3.2, 6]} position={[0, 1.6, 0]} color="#9aa0ac" />
           {[-2.4, 0, 2.4].map((x, i) => (
-            <Box key={i} args={[2.4, 1, 6]} position={[x, 3.4, 0]} rotation={[0, 0, 0.5]} color="#6b7280" />
+            <Box key={i} args={[2.4, 1, 6]} position={[x, 3.4, 0]} rotation={[0, 0, 0.5]} color="#b07a3a" />
           ))}
-          <Glow args={[4.5, 2, 0.15]} position={[0, 1.6, 3.05]} color={c} track={track} boost={1.3} />
-          <Box args={[8.2, 0.4, 6.2]} position={[0, 0.2, 0]} color="#5a5f6b" />
-          <group ref={doorRef} position={[-2.25, 0.05, 3.0]}>
-            <Box args={[4.5, 3, 0.2]} position={[2.25, 1.5, 0]} color="#3a3f4a" />
-          </group>
+          <Glow args={[4.5, 2, 0.15]} position={[0, 1.6, 3.05]} color={c} boost={1.3} />
         </group>
       );
     case 'hall':
@@ -118,10 +199,7 @@ function Architecture({ house, track, doorRef }) {
           ))}
           <Box args={[7.6, 1.4, 3.2]} position={[0, 4.4, -1]} rotation={[0.45, 0, 0]} color="#b8983f" />
           <Box args={[7.6, 1.4, 3.2]} position={[0, 4.4, 1]} rotation={[-0.45, 0, 0]} color="#b8983f" />
-          <Glow args={[2, 2.4, 0.15]} position={[0, 1.7, 3.0]} color={c} track={track} />
-          <group ref={doorRef} position={[-1, 0.05, 3.05]}>
-            <Box args={[2, 2.8, 0.2]} position={[1, 1.4, 0]} color="#7c6a45" />
-          </group>
+          <Glow args={[2, 2.4, 0.15]} position={[0, 1.7, 3.0]} color={c} />
         </group>
       );
     case 'garage':
@@ -129,14 +207,9 @@ function Architecture({ house, track, doorRef }) {
         <group>
           <Box args={[7, 3, 6]} position={[0, 1.5, 0]} color="#46506a" rough={0.6} />
           <Box args={[7.2, 0.5, 6.2]} position={[0, 3.2, 0]} color="#2f3650" />
-          <Glow args={[5, 2.2, 0.15]} position={[0, 1.5, 3.05]} color={c} track={track} boost={1.4} />
-          <Glow args={[0.12, 0.3, 5]} position={[3.06, 2.6, 0]} color={c} track={track} />
-          {/* a vehicle silhouette parked inside */}
+          <Glow args={[5, 2.2, 0.15]} position={[0, 1.5, 3.05]} color={c} boost={1.4} />
           <Box args={[3, 1, 1.6]} position={[0, 0.6, 0]} color="#20263a" />
           <Box args={[1.8, 0.8, 1.4]} position={[0, 1.4, 0]} color="#20263a" />
-          <group ref={doorRef} position={[0, 0.05, 3.0]}>
-            <Box args={[5, 2.6, 0.2]} position={[0, 1.3, 0]} color="#2a3048" />
-          </group>
         </group>
       );
     case 'tower':
@@ -144,27 +217,18 @@ function Architecture({ house, track, doorRef }) {
         <group>
           <Box args={[3.4, 9, 3.4]} position={[0, 4.5, 0]} color="#d8c0cf" />
           <Box args={[4, 0.6, 4]} position={[0, 9, 0]} color="#b892a8" />
-          <Glow args={[2.4, 1.4, 0.12]} position={[0, 7.4, 1.75]} color={c} track={track} boost={1.6} />
-          <Glow args={[0.12, 5, 1.4]} position={[1.75, 4.5, 0]} color={c} track={track} />
-          {/* rooftop beacon */}
+          <Glow args={[2.4, 1.4, 0.12]} position={[0, 7.4, 1.75]} color={c} boost={1.6} />
+          <Glow args={[0.12, 5, 1.4]} position={[1.75, 4.5, 0]} color={c} />
           <mesh position={[0, 10, 0]}>
             <octahedronGeometry args={[0.9, 0]} />
-            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={2.4} />
+            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={2.4} toneMapped={false} />
           </mesh>
-          <group ref={doorRef} position={[-0.7, 0.05, 1.7]}>
-            <Box args={[1.4, 2.4, 0.18]} position={[0.7, 1.2, 0]} color="#7c5a6c" />
-          </group>
         </group>
       );
     case 'dome':
       return (
         <group>
-          {[
-            [4.4, 0.2],
-            [3.6, 1.4],
-            [2.6, 2.4],
-            [1.4, 3.1],
-          ].map(([r, y], i) => (
+          {[[4.4, 0.2], [3.6, 1.4], [2.6, 2.4], [1.4, 3.1]].map(([r, y], i) => (
             <mesh key={i} position={[0, y, 0]} castShadow>
               <cylinderGeometry args={[r, r + 0.3, 1.2, 8]} />
               <meshStandardMaterial color={i % 2 ? '#cfeee6' : '#bfe6dc'} emissive={c} emissiveIntensity={0.25} roughness={0.5} flatShading />
@@ -172,12 +236,9 @@ function Architecture({ house, track, doorRef }) {
           ))}
           <mesh position={[0, 3.7, 0]}>
             <icosahedronGeometry args={[0.8, 0]} />
-            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={2} />
+            <meshStandardMaterial color={c} emissive={c} emissiveIntensity={2} toneMapped={false} />
           </mesh>
-          <Glow args={[1.4, 1.6, 0.12]} position={[0, 1, 4.3]} color={c} track={track} boost={1.4} />
-          <group ref={doorRef} position={[-0.8, 0.05, 4.2]}>
-            <Box args={[1.6, 2.2, 0.18]} position={[0.8, 1.1, 0]} color="#2f9e92" />
-          </group>
+          <Glow args={[1.4, 1.6, 0.12]} position={[0, 1, 4.3]} color={c} boost={1.4} />
         </group>
       );
     case 'observatory':
@@ -188,12 +249,8 @@ function Architecture({ house, track, doorRef }) {
             <sphereGeometry args={[2.6, 18, 12]} />
             <meshStandardMaterial color="#aab2c8" roughness={0.6} flatShading />
           </mesh>
-          {/* telescope slit + barrel */}
           <Box args={[0.7, 2.6, 2.8]} position={[0, 5, 1.4]} rotation={[-0.5, 0, 0]} color="#2a2f3e" />
-          <Glow args={[3, 1.2, 0.12]} position={[0, 1.8, 2.55]} color={c} track={track} boost={1.4} />
-          <group ref={doorRef} position={[-0.8, 0.05, 2.55]}>
-            <Box args={[1.6, 2.4, 0.18]} position={[0.8, 1.2, 0]} color="#3a4054" />
-          </group>
+          <Glow args={[3, 1.2, 0.12]} position={[0, 1.8, 2.55]} color={c} boost={1.4} />
         </group>
       );
     default:
@@ -201,108 +258,94 @@ function Architecture({ house, track, doorRef }) {
   }
 }
 
-// Holographic exhibit that rises in-world when you enter (no website modal).
-function Exhibit({ house }) {
-  return (
-    <Float speed={2.5} floatIntensity={0.4} rotationIntensity={0}>
-      <Html center distanceFactor={11} position={[0, 6.4, 0]} zIndexRange={[40, 0]}>
-        <div className="exhibit" style={{ '--c': house.color }}>
-          <div className="exhibit__kicker">{house.kicker}</div>
-          <div className="exhibit__title">{house.name}</div>
-          <div className="exhibit__blurb">{house.blurb}</div>
-          <div className="exhibit__items">
-            {house.items.map((it) => (
-              <div className="exhibit__item" key={it.title}>
-                <span className="exhibit__dot" />
-                <div>
-                  <b>{it.title}</b> <i>{it.tag}</i>
-                  <p>{it.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="exhibit__hint">press E to close</div>
-        </div>
-      </Html>
-    </Float>
-  );
-}
-
 function House({ house }) {
   const groundY = useMemo(() => voxelTop(house.pos[0], house.pos[1]), [house]);
+  const faceCenter = useMemo(() => Math.atan2(-house.pos[0], -house.pos[1]), [house]);
+  const glows = useRef([]);
+  const register = useMemo(() => (ref, boost) => glows.current.push({ ref, boost }), []);
+
   const track = useRef(0);
   const doorRef = useRef();
   const beam = useRef();
   const wrapper = useRef();
+  const iconRef = useRef();
   const open = useWorld((s) => s.openHouse === house.id);
   const near = useWorld((s) => s.nearHouse === house.id);
   const [risen, setRisen] = useState(!house.hidden);
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
-    const dx = player.pos.x - house.pos[0];
-    const dz = player.pos.z - house.pos[1];
-    const dist = Math.hypot(dx, dz);
-
+    const dist = Math.hypot(player.pos.x - house.pos[0], player.pos.z - house.pos[1]);
     track.current = THREE.MathUtils.damp(track.current, dist < ACTIVATE ? 1 : 0, 4, dt);
 
-    // Hidden AI Lab rises from underground the first time you get close.
-    if (house.hidden && !risen && dist < ACTIVATE + 2) setRisen(true);
-    if (wrapper.current) {
-      const target = risen ? 0 : -5.5;
-      wrapper.current.position.y = THREE.MathUtils.damp(wrapper.current.position.y, target, 2.2, dt);
+    const glow = Math.max(track.current * 0.7, env.nightFactor);
+    for (const g of glows.current) {
+      if (g.ref.current) g.ref.current.emissiveIntensity = 0.18 + glow * 2.6 * g.boost;
     }
 
-    // Door swings open while the exhibit is revealed.
+    if (house.hidden && !risen && dist < ACTIVATE + 2) setRisen(true);
+    if (wrapper.current) {
+      wrapper.current.position.y = THREE.MathUtils.damp(wrapper.current.position.y, risen ? 0 : -5.5, 2.2, dt);
+    }
     if (doorRef.current) {
       doorRef.current.rotation.y = THREE.MathUtils.damp(doorRef.current.rotation.y, open ? -Math.PI / 2.2 : 0, 6, dt);
     }
-
-    // Light beam shoots up on reveal (and for the lab, on rise).
+    if (iconRef.current) {
+      const t = state.clock.elapsedTime;
+      iconRef.current.position.y = Math.sin(t * 1.3 + house.pos[0]) * 0.35;
+      iconRef.current.rotation.y = t * 0.7;
+    }
     if (beam.current) {
-      const want = open || (house.hidden && risen) ? 1 : 0;
+      const want = open || (house.hidden && risen && track.current > 0.5) ? 1 : 0;
       const s = THREE.MathUtils.damp(beam.current.scale.x, want, 3, dt);
       beam.current.scale.set(s, 1, s);
       beam.current.visible = s > 0.02;
-      beam.current.material.opacity = s * 0.5;
+      beam.current.material.opacity = s * 0.45;
       beam.current.rotation.y = state.clock.elapsedTime * 0.6;
     }
   });
 
+  // roof height for icon placement (rough per style)
+  const iconY = house.style === 'tower' ? 12.5 : house.style === 'observatory' ? 8.5 : 6.2;
+
   return (
-    <group position={[house.pos[0], groundY, house.pos[1]]}>
-      <group ref={wrapper} position={[0, house.hidden ? -5.5 : 0, 0]}>
-        <Architecture house={house} track={track} doorRef={doorRef} />
-        <Lamp position={[2.6, 0.4, 3.2]} color={house.color} track={track} />
-        <Lamp position={[-2.6, 0.4, 3.2]} color={house.color} track={track} />
+    <group position={[house.pos[0], groundY, house.pos[1]]} rotation={[0, faceCenter, 0]}>
+      <GlowCtx.Provider value={register}>
+        <group ref={wrapper} position={[0, house.hidden ? -5.5 : 0, 0]}>
+          <Architecture house={house} />
+          <group ref={doorRef} position={[-1, 0.05, 2.9]}>
+            <Box args={[2, 2.4, 0.18]} position={[1, 1.2, 0]} color="#3a2e26" />
+          </group>
+          <Entrance color={house.color} name={house.name} />
+        </group>
+      </GlowCtx.Provider>
+
+      {/* floating beacon icon — visible from across the village */}
+      <group position={[0, iconY, 0]}>
+        <BeaconIcon type={house.icon} color={house.color} iconRef={iconRef} />
       </group>
 
       {/* reveal beam */}
-      <mesh ref={beam} position={[0, 14, 0]} visible={false}>
-        <cylinderGeometry args={[1.2, 1.2, 28, 16, 1, true]} />
-        <meshBasicMaterial color={house.color} transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} />
+      <mesh ref={beam} position={[0, 16, 0]} visible={false}>
+        <cylinderGeometry args={[1.2, 1.2, 32, 16, 1, true]} />
+        <meshBasicMaterial color={house.color} transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
       </mesh>
 
-      {/* prompt — only when you're close */}
       {near && !open && (
-        <Html center distanceFactor={14} position={[0, 4.6, 0]}>
+        <Html center distanceFactor={15} position={[0, iconY - 2, 0]}>
           <div className="house-prompt" style={{ '--c': house.color }}>
             <b>{house.name}</b>
             <small>press E</small>
           </div>
         </Html>
       )}
-
-      {open && <Exhibit house={house} />}
     </group>
   );
 }
 
-// Tracks the nearest house and routes the E key to it.
 function HouseSystem() {
   const setNear = useWorld((s) => s.setNear);
   const toggleHouse = useWorld((s) => s.toggleHouse);
-  const closeHouse = useWorld((s) => s.closeHouse);
 
   useFrame(() => {
     let bestId = null;
@@ -315,17 +358,9 @@ function HouseSystem() {
       }
     }
     setNear(bestId);
-
     if (consumeInteract() && bestId) {
       player.interacting = 0.6;
       toggleHouse(bestId);
-    }
-
-    // auto-close the exhibit if you wander off
-    const { openHouse } = useWorld.getState();
-    if (openHouse) {
-      const h = HOUSES.find((x) => x.id === openHouse);
-      if (h && Math.hypot(player.pos.x - h.pos[0], player.pos.z - h.pos[1]) > CLOSE) closeHouse();
     }
   });
   return null;
