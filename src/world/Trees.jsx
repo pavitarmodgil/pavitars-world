@@ -34,7 +34,9 @@ const COUNT = 80;
 export default function Trees() {
   const trunkRef = useRef();
   const leafRef = useRef();
+  const pineRef = useRef();
   const leafMat = useMemo(() => makeWindMaterial('#4f8f3e'), []);
+  const pineMat = useMemo(() => makeWindMaterial('#3c6b3a'), []); // darker conifer green
   const trunkMat = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#6b4a2e', roughness: 1, flatShading: true }),
     []
@@ -57,32 +59,47 @@ export default function Trees() {
       const top = height(x, z);
       if (top < WATER_LEVEL + 0.4 || top > 13) continue; // no trees in water or on peaks
       const s = 0.7 + rng() * 0.8;
-      arr.push({ x, z, top, s });
+      // conifers cluster on the higher, further slopes; broadleaf lower & nearer
+      const pine = rng() < (top > 6 ? 0.6 : 0.25);
+      arr.push({ x, z, top, s, pine });
     }
     return arr;
   }, []);
 
+  const broad = useMemo(() => placements.filter((p) => !p.pine), [placements]);
+  const pines = useMemo(() => placements.filter((p) => p.pine), [placements]);
+
   useLayoutEffect(() => {
     const d = new THREE.Object3D();
     placements.forEach((p, i) => {
-      // trunk
       d.position.set(p.x, p.top + 0.9 * p.s, p.z);
       d.scale.set(0.4 * p.s, 1.8 * p.s, 0.4 * p.s);
       d.rotation.set(0, 0, 0);
       d.updateMatrix();
       trunkRef.current.setMatrixAt(i, d.matrix);
-      // canopy
+    });
+    broad.forEach((p, i) => {
       d.position.set(p.x, p.top + 2.2 * p.s, p.z);
       d.scale.setScalar(1.6 * p.s);
+      d.rotation.set(0, 0, 0);
       d.updateMatrix();
       leafRef.current.setMatrixAt(i, d.matrix);
     });
+    pines.forEach((p, i) => {
+      d.position.set(p.x, p.top + 2.6 * p.s, p.z);
+      d.scale.set(1.2 * p.s, 1.7 * p.s, 1.2 * p.s);
+      d.rotation.set(0, 0, 0);
+      d.updateMatrix();
+      pineRef.current.setMatrixAt(i, d.matrix);
+    });
     trunkRef.current.instanceMatrix.needsUpdate = true;
     leafRef.current.instanceMatrix.needsUpdate = true;
-  }, [placements]);
+    pineRef.current.instanceMatrix.needsUpdate = true;
+  }, [placements, broad, pines]);
 
   useFrame((_, dt) => {
     leafMat.userData.uTime.value += dt;
+    pineMat.userData.uTime.value += dt;
   });
 
   return (
@@ -90,8 +107,11 @@ export default function Trees() {
       <instancedMesh ref={trunkRef} args={[undefined, trunkMat, placements.length]}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
-      <instancedMesh ref={leafRef} args={[undefined, leafMat, placements.length]} castShadow>
+      <instancedMesh ref={leafRef} args={[undefined, leafMat, Math.max(1, broad.length)]} castShadow>
         <boxGeometry args={[1, 1.1, 1]} />
+      </instancedMesh>
+      <instancedMesh ref={pineRef} args={[undefined, pineMat, Math.max(1, pines.length)]} castShadow>
+        <coneGeometry args={[1, 2.6, 6]} />
       </instancedMesh>
     </group>
   );

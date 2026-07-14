@@ -8,8 +8,6 @@ export const useWorld = create((set, get) => ({
   nearHouse: null, // id of house within interaction range
   openHouse: null, // id of house whose exhibit is revealed
   discovered: [], // ids visited (drives world evolution)
-  islandsRevealed: false,
-  beaconFired: false,
   toast: null,
 
   start: () => set({ phase: 'playing' }),
@@ -35,8 +33,6 @@ export const useWorld = create((set, get) => ({
   },
 
   closeHouse: () => set({ openHouse: null }),
-  revealIslands: () => set({ islandsRevealed: true }),
-  fireBeacon: () => set({ beaconFired: true }),
 
   progress: () => get().discovered.length / HOUSES.length,
 }));

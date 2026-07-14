@@ -64,15 +64,18 @@ export default function Decorations() {
   const pebbleRef = useRef();
   const flowerARef = useRef();
   const flowerBRef = useRef();
+  const rockRef = useRef();
 
   const grassMat = useMemo(() => windMaterial('#5c9a45', 0.16), []);
   const bushMat = useMemo(() => windMaterial('#4f8f3e', 0.06), []);
 
-  const grass = useMemo(() => scatter(170, 11), []);
-  const bushes = useMemo(() => scatter(40, 23), []);
+  const grass = useMemo(() => scatter(210, 11), []);
+  const bushes = useMemo(() => scatter(52, 23), []);
   const pebbles = useMemo(() => scatter(50, 37), []);
   const flowersA = useMemo(() => scatter(36, 53), []);
   const flowersB = useMemo(() => scatter(36, 71), []);
+  // boulders sit further out on the hill slopes as natural landmarks
+  const rocks = useMemo(() => scatter(26, 87, { rMin: 22, rMax: 46, topMax: 12 }), []);
 
   useInstances(grassRef, grass, (d, p) => {
     d.position.set(p.x, p.top + 0.35 * p.s, p.z);
@@ -99,6 +102,11 @@ export default function Decorations() {
     d.scale.setScalar(0.5 + p.s * 0.3);
     d.rotation.set(0, p.r, 0);
   });
+  useInstances(rockRef, rocks, (d, p) => {
+    d.position.set(p.x, p.top + 0.25 * p.s, p.z);
+    d.scale.set(0.9 * p.s, 0.7 * p.s, 1.1 * p.s); // squashed, uneven boulders
+    d.rotation.set(p.r * 0.3, p.r, p.r * 0.2);
+  });
 
   useFrame((_, dt) => {
     grassMat.userData.uTime.value += dt;
@@ -124,6 +132,10 @@ export default function Decorations() {
       <instancedMesh ref={flowerBRef} args={[undefined, undefined, flowersB.length]}>
         <boxGeometry args={[0.3, 0.3, 0.3]} />
         <meshStandardMaterial color="#ffd86b" emissive="#ffd86b" emissiveIntensity={0.25} roughness={0.7} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={rockRef} args={[undefined, undefined, rocks.length]} castShadow receiveShadow>
+        <icosahedronGeometry args={[0.7, 0]} />
+        <meshStandardMaterial color="#7c7e89" roughness={1} flatShading />
       </instancedMesh>
 
       <FenceRing />

@@ -68,11 +68,19 @@ const C = {
   sand: new THREE.Color('#ddc88c'),
   grass1: new THREE.Color('#6cae51'),
   grass2: new THREE.Color('#5c9a45'),
+  dirt: new THREE.Color('#8a6b46'),
+  moss: new THREE.Color('#5e7d4a'),
   path: new THREE.Color('#b89a63'),
   plaza: new THREE.Color('#9c8a6a'),
   rock: new THREE.Color('#7c7e89'),
   snow: new THREE.Color('#eef3ff'),
 };
+
+// cheap deterministic per-voxel speckle for ground-texture variety
+function hash2(x, z) {
+  const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
 
 export function biomeColor(x, z, top, rng) {
   const d = Math.sqrt(x * x + z * z);
@@ -94,8 +102,12 @@ export function biomeColor(x, z, top, rng) {
 
   if (top < WATER_LEVEL - 0.6) return C.wet;
   if (top < WATER_LEVEL + 0.6) return C.sand;
-  if (top < 8) return rng() > 0.5 ? C.grass1 : C.grass2;
-  if (top < 14) return C.rock;
+  if (top < 8) {
+    const n = hash2(x, z);
+    if (n < 0.06) return C.dirt; // occasional bare-earth patch
+    return rng() > 0.5 ? C.grass1 : C.grass2;
+  }
+  if (top < 14) return hash2(x, z) > 0.72 ? C.moss : C.rock; // moss creeps up the low rock
   return C.snow;
 }
 

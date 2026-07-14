@@ -1,9 +1,7 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import { voxelTop, WATER_LEVEL, BRIDGES, BRIDGE_Y, LAKE_R } from './terrain.js';
 import { env } from './env.js';
-import { useWorld } from '../store/useWorld.js';
 
 function Box({ args, position, rotation, color, emissive, emissiveIntensity = 0, ...rest }) {
   return (
@@ -131,141 +129,12 @@ function Windmill() {
   );
 }
 
-function Waterfall() {
-  const strands = useRef([]);
-  const p = useMemo(() => [-24, voxelTop(-24, -12), -12], []);
-  useFrame((_, dt) => {
-    strands.current.forEach((m) => {
-      if (!m) return;
-      m.position.y -= dt * 6;
-      if (m.position.y < 0) m.position.y += 7;
-    });
-  });
-  return (
-    <group position={p}>
-      {Array.from({ length: 6 }).map((_, i) => (
-        <mesh key={i} ref={(el) => (strands.current[i] = el)} position={[(i % 3) * 0.5 - 0.5, i % 7, i < 3 ? 0 : 0.4]}>
-          <boxGeometry args={[0.4, 1.6, 0.3]} />
-          <meshStandardMaterial color="#bfe9f5" emissive="#7cc5ff" emissiveIntensity={0.4} transparent opacity={0.75} toneMapped={false} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function FloatingIslands() {
-  const revealed = useWorld((s) => s.islandsRevealed);
-  const group = useRef();
-  const islands = useMemo(
-    () => [
-      { p: [-22, 30, 22], s: 1.2 },
-      { p: [20, 36, 26], s: 0.9 },
-      { p: [-6, 40, -26], s: 1.1 },
-    ],
-    []
-  );
-  useFrame((state, dt) => {
-    if (!group.current) return;
-    const sc = THREE.MathUtils.damp(group.current.scale.x, revealed ? 1 : 0, 2, dt);
-    group.current.scale.setScalar(Math.max(0.0001, sc));
-    group.current.visible = sc > 0.01;
-    group.current.children.forEach((c, i) => {
-      c.position.y = islands[i].p[1] + Math.sin(state.clock.elapsedTime * 0.5 + i) * 0.8;
-      c.rotation.y += dt * 0.05;
-    });
-  });
-  return (
-    <group ref={group} scale={0.0001}>
-      {islands.map((isl, i) => (
-        <group key={i} position={isl.p} scale={isl.s}>
-          <Box args={[6, 1.4, 6]} color="#6cae51" />
-          <Box args={[4.4, 1.4, 4.4]} position={[0, -1.2, 0]} color="#8a6b46" />
-          <Box args={[2.4, 1.2, 2.4]} position={[0, -2.2, 0]} color="#7c5736" />
-          <Box args={[1, 1.4, 1]} position={[0, 1.4, 0]} color="#d8dce6" />
-          <mesh position={[0, 2.6, 0]}>
-            <octahedronGeometry args={[0.6, 0]} />
-            <meshStandardMaterial color="#7cc5ff" emissive="#7cc5ff" emissiveIntensity={2} toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-function Portal() {
-  const ring = useRef();
-  const swirl = useRef();
-  const p = useMemo(() => [-30, voxelTop(-30, -26) + 3, -26], []);
-  useFrame((state, dt) => {
-    if (ring.current) ring.current.rotation.z += dt * 0.3;
-    if (swirl.current) {
-      swirl.current.rotation.z -= dt * 1.2;
-      swirl.current.material.emissiveIntensity = 1.5 + Math.sin(state.clock.elapsedTime * 2) * 0.5;
-    }
-  });
-  return (
-    <group position={p}>
-      <mesh ref={ring}>
-        <torusGeometry args={[3, 0.5, 8, 24]} />
-        <meshStandardMaterial color="#2a2233" emissive="#ff7cc5" emissiveIntensity={0.6} roughness={0.4} />
-      </mesh>
-      <mesh ref={swirl}>
-        <circleGeometry args={[2.6, 24]} />
-        <meshStandardMaterial color="#ff7cc5" emissive="#b85cff" emissiveIntensity={1.6} transparent opacity={0.7} side={THREE.DoubleSide} toneMapped={false} />
-      </mesh>
-      <pointLight color="#ff7cc5" distance={18} intensity={3} />
-    </group>
-  );
-}
-
-// ---- Central beacon erupting from the lake (opening awe moment) ----
-function CentralBeacon() {
-  const fired = useWorld((s) => s.beaconFired);
-  const beam = useRef();
-  const ring = useRef();
-  const t = useRef(0);
-  useFrame((_, dt) => {
-    if (!fired) return;
-    t.current += dt;
-    const k = t.current;
-    if (beam.current) {
-      const grow = THREE.MathUtils.clamp(k * 2, 0, 1);
-      const fade = THREE.MathUtils.clamp(1 - (k - 1.5) * 0.6, 0, 1);
-      beam.current.scale.set(grow, 1, grow);
-      beam.current.material.opacity = fade * 0.7;
-      beam.current.visible = fade > 0.01;
-    }
-    if (ring.current) {
-      const r = k * 18;
-      ring.current.scale.set(r, r, r);
-      ring.current.material.opacity = THREE.MathUtils.clamp(1 - k * 0.5, 0, 1);
-      ring.current.visible = ring.current.material.opacity > 0.01;
-    }
-  });
-  return (
-    <group position={[0, WATER_LEVEL, 0]}>
-      <mesh ref={beam} position={[0, 40, 0]} visible={false}>
-        <cylinderGeometry args={[1.6, 2.4, 80, 20, 1, true]} />
-        <meshBasicMaterial color="#ffe9b0" transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <mesh ref={ring} position={[0, 0.4, 0]} rotation-x={-Math.PI / 2} visible={false}>
-        <ringGeometry args={[0.9, 1, 40]} />
-        <meshBasicMaterial color="#ffe9b0" transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
-      </mesh>
-    </group>
-  );
-}
-
 export default function Landmarks() {
   return (
     <group>
       <Lakeside />
       <Bridges />
       <Windmill />
-      <Waterfall />
-      <FloatingIslands />
-      <Portal />
-      <CentralBeacon />
     </group>
   );
 }

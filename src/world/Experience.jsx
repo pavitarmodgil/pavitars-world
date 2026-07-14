@@ -14,7 +14,6 @@ import Decorations from './Decorations.jsx';
 import Atmosphere from './Atmosphere.jsx';
 import Houses from './Houses.jsx';
 import Landmarks from './Landmarks.jsx';
-import WorldEvents from './WorldEvents.jsx';
 import Effects from './Effects.jsx';
 
 import Controller from '../player/Controller.jsx';
@@ -120,7 +119,6 @@ export default function Experience() {
             <Landmarks />
             <Atmosphere />
             <NightSky />
-            <WorldEvents />
             <Effects />
           </>
         )}
