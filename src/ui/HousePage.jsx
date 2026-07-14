@@ -3,8 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useWorld } from '../store/useWorld.js';
 import { HOUSES } from '../data/content.js';
 
-const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-
 export default function HousePage() {
   const openId = useWorld((s) => s.openHouse);
   const closeHouse = useWorld((s) => s.closeHouse);
@@ -51,12 +49,12 @@ export default function HousePage() {
 
             <div className="housepage__grid">
               {house.items.map((it, i) => {
-                const link = isEmail(it.body) ? `mailto:${it.body}` : null;
+                const link = it.href || null;
                 const Card = link ? motion.a : motion.div;
                 return (
                   <Card
                     key={it.title}
-                    {...(link ? { href: link } : {})}
+                    {...(link ? { href: link, ...(link.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}) } : {})}
                     className="housecard"
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
