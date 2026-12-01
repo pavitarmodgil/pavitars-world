@@ -21,7 +21,7 @@ export const HOUSES = [
       { title: 'React / Vite', tag: 'Frontend', body: 'Production UIs for a live ERP and client sites — React 19, Tailwind, component-driven builds.' },
       { title: 'Three.js / WebGL', tag: '3D', body: 'The voxel terrain engine running this world, in real time.' },
       { title: 'Node / Express', tag: 'Backend', body: 'REST APIs, JWT auth, and a TallyPrime XML/HTTP integration syncing live wholesale orders.' },
-      { title: 'MySQL / MongoDB / Redis', tag: 'Data', body: 'Prisma-backed relational schemas, MongoDB for flexible data, Redis for caching and sessions.' },
+      { title: 'PostgreSQL / MongoDB / Redis', tag: 'Data', body: 'PostgreSQL with Prisma for relational schemas, MongoDB for order data, Redis for OTPs and rate limits.' },
     ],
   },
   {
@@ -34,10 +34,10 @@ export const HOUSES = [
     pos: [16.5, 0],
     blurb: 'Live systems, not portfolio filler.',
     items: [
-      { title: 'Wholesale B2B Order Automation', tag: 'Shipped', body: 'Node/Express + React/Vite + MongoDB, pushing orders straight into TallyPrime via XML/HTTP — replaces manual order entry.' },
-      { title: 'College ERP', tag: 'Production', body: 'Full academic management system — attendance, auth, seed data architecture. Node/Express, React 19, MySQL/Prisma, MongoDB, Redis.' },
-      { title: 'Freelance Client Builds', tag: 'Client Work', body: 'SEO turnaround for a cab-service business + a Next.js 15/Tailwind/Shadcn clinic website.' },
-      { title: 'World Engine', tag: 'This Site', body: 'The Three.js/WebGL voxel terrain powering this world — built from scratch.' },
+      { title: 'WhatsApp Ordering + TallyPrime Sync', tag: 'Shipped', body: 'WhatsApp ordering, GST invoicing and exactly-once TallyPrime sync for a wholesale distributor, saving ~4 hours of manual entry a day. TypeScript monorepo, 633 automated tests.', href: 'https://github.com/pavitarmodgil/tally-automation' },
+      { title: 'College ERP', tag: 'Open Source', body: 'Role-based university ERP with 51 REST endpoints, an auto-timetable generator and an ML at-risk model. React 19, Express, PostgreSQL/Prisma, Redis.', href: 'https://github.com/pavitarmodgil/College-ERP' },
+      { title: 'Healthy Smile', tag: 'Client Work', body: 'Website and management platform for a 4-location clinic group: billing, revenue, doctor commissions and Excel/PDF reports.', href: 'https://healthysmile4u.com' },
+      { title: 'DSA Studio', tag: 'Open Source', body: 'Local-first DSA classroom for Java: 73 step-through algorithm visualizers and a real javac/java playground with time and memory limits.', href: 'https://github.com/pavitarmodgil/dsa-studio' },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const HOUSES = [
     items: [
       { title: 'FitLayer Post-Mortem', tag: 'Case Study', body: "A cross-platform fashion aggregator concept — a user's photo would generate a body-model avatar to preview whether clothes would fit or run loose before buying. Evaluated end to end, killed before it cost real build time." },
       { title: 'Multi-Tenant Architecture', tag: 'System Design', body: 'Mapped Tally XML delta-sync, cloud ERP REST APIs, and an on-prem sync agent pattern to scale one automation system into real SaaS.' },
-      { title: 'ML, Self-Taught', tag: 'In Progress', body: 'Working through 3Blue1Brown, fast.ai, and Karpathy on my own schedule — not shipped, not claimed as a skill yet.' },
+      { title: 'ML, Applied', tag: 'Shipped', body: 'Trained a Random Forest at-risk student model (ROC-AUC 0.88, recall 0.86) in Python and scikit-learn, then served it in plain Node inside the College ERP.' },
       { title: 'No-Code Replication Assessment', tag: 'Build vs Buy', body: "Tested whether the Tally automation could be rebuilt on Make.com, n8n, or Zapier. Conclusion: the XML/HTTP push into Tally needs custom code — that's the one part no-code tools can't touch." },
     ],
   },
@@ -70,7 +70,7 @@ export const HOUSES = [
       { title: 'Semester 5, Chitkara University', tag: 'Career', body: 'Full-stack development track with a game design specialization — chosen deliberately to keep runway for self-directed building.' },
       { title: '5 Systems Shipped', tag: 'Impact', body: '2 production systems, 2 freelance builds, and this site — built and deployed, not just prototyped.' },
       { title: 'Freelance Client Work', tag: 'Impact', body: 'SEO strategy and a full website build for paying clients, outside coursework.' },
-      { title: 'Open Source', tag: 'Community', body: 'College ERP, public on GitHub.', href: 'https://github.com/pavitarmodgil/College-ERP' },
+      { title: 'Open Source', tag: 'Community', body: 'College ERP, Tally Automation and DSA Studio, public on GitHub.', href: 'https://github.com/pavitarmodgil' },
     ],
   },
   {
@@ -98,7 +98,7 @@ export const HOUSES = [
     pos: [11.67, 11.67],
     blurb: 'Send a signal — let’s build something.',
     items: [
-      { title: 'Email', tag: '→', body: 'pavitarmodgil1512@gmail.com', href: 'mailto:pavitarmodgil1512@gmail.com' },
+      { title: 'Email', tag: '→', body: 'pavitarmodgil001@gmail.com', href: 'mailto:pavitarmodgil001@gmail.com' },
       { title: 'GitHub', tag: '→', body: 'Where the code lives.', href: 'https://github.com/pavitarmodgil' },
       { title: 'LinkedIn', tag: '→', body: 'For roles, ventures & collaborations.', href: 'https://www.linkedin.com/in/pavitar-modgil-85250128b/' },
       { title: 'LeetCode', tag: '→', body: 'DSA, backed by proof.', href: 'https://leetcode.com/u/pavitarmodgil/' },
